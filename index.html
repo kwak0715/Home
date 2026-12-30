@@ -244,7 +244,7 @@
       recognition.start();
     });
 
-    analyzeBtn.addEventListener("click", () => {
+    analyzeBtn.addEventListener("click", async () => {
       const content = diaryInput.value.trim();
       if (!content) {
         aiResponseBox.textContent = "일기 내용을 먼저 입력해 주세요.";
@@ -252,7 +252,48 @@
         return;
       }
 
-      aiResponseBox.textContent = `"${content}"\n\n오늘의 감정을 잘 기록해 주셨네요! (AI API 연동 시 이곳에 감정 분석 결과가 표시됩니다.)`;
+      analyzeBtn.disabled = true;
+      analyzeBtn.textContent = "분석 중...";
+      aiResponseBox.textContent = "AI가 일기를 분석하고 있습니다...";
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 30000);
+
+      try {
+        const response = await fetch("/api/analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: content }),
+          signal: controller.signal
+        });
+        const rawText = await response.text();
+        let data = {};
+        try {
+          data = rawText ? JSON.parse(rawText) : {};
+        } catch {
+          throw new Error(
+            response.status === 404
+              ? "API 경로(/api/analyze)를 찾을 수 없습니다 (404). Vercel 프로젝트의 Root Directory가 'Day3'로 설정되어 있는지 확인해 주세요."
+              : `서버 응답 오류 (${response.status}): ${rawText.slice(0, 120)}`
+          );
+        }
+
+        if (!response.ok) {
+          throw new Error(data.error || "분석 요청 중 오류가 발생했습니다.");
+        }
+
+        aiResponseBox.textContent = data.reply;
+      } catch (error) {
+        if (error.name === "AbortError") {
+          aiResponseBox.textContent = "응답 시간이 초과되었습니다. 잠시 후 다시 시도해 주세요.";
+        } else {
+          aiResponseBox.textContent = error.message || "서버와 통신할 수 없습니다. server.js가 실행 중인지 확인해 주세요.";
+        }
+      } finally {
+        clearTimeout(timeoutId);
+        analyzeBtn.disabled = false;
+        analyzeBtn.textContent = "분석 요청하기";
+      }
     });
   </script>
 </body>
