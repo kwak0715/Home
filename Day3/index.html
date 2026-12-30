@@ -256,11 +256,15 @@
       analyzeBtn.textContent = "분석 중...";
       aiResponseBox.textContent = "AI가 일기를 분석하고 있습니다...";
 
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 30000);
+
       try {
         const response = await fetch("/api/analyze", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text: content })
+          body: JSON.stringify({ text: content }),
+          signal: controller.signal
         });
         const data = await response.json();
 
@@ -270,8 +274,13 @@
 
         aiResponseBox.textContent = data.reply;
       } catch (error) {
-        aiResponseBox.textContent = error.message || "서버와 통신할 수 없습니다. server.js가 실행 중인지 확인해 주세요.";
+        if (error.name === "AbortError") {
+          aiResponseBox.textContent = "응답 시간이 초과되었습니다. 잠시 후 다시 시도해 주세요.";
+        } else {
+          aiResponseBox.textContent = error.message || "서버와 통신할 수 없습니다. server.js가 실행 중인지 확인해 주세요.";
+        }
       } finally {
+        clearTimeout(timeoutId);
         analyzeBtn.disabled = false;
         analyzeBtn.textContent = "분석 요청하기";
       }
