@@ -244,7 +244,7 @@
       recognition.start();
     });
 
-    analyzeBtn.addEventListener("click", () => {
+    analyzeBtn.addEventListener("click", async () => {
       const content = diaryInput.value.trim();
       if (!content) {
         aiResponseBox.textContent = "일기 내용을 먼저 입력해 주세요.";
@@ -252,7 +252,29 @@
         return;
       }
 
-      aiResponseBox.textContent = `"${content}"\n\n오늘의 감정을 잘 기록해 주셨네요! (AI API 연동 시 이곳에 감정 분석 결과가 표시됩니다.)`;
+      analyzeBtn.disabled = true;
+      analyzeBtn.textContent = "분석 중...";
+      aiResponseBox.textContent = "AI가 일기를 분석하고 있습니다...";
+
+      try {
+        const response = await fetch("/api/analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: content })
+        });
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || "분석 요청 중 오류가 발생했습니다.");
+        }
+
+        aiResponseBox.textContent = data.reply;
+      } catch (error) {
+        aiResponseBox.textContent = error.message || "서버와 통신할 수 없습니다. server.js가 실행 중인지 확인해 주세요.";
+      } finally {
+        analyzeBtn.disabled = false;
+        analyzeBtn.textContent = "분석 요청하기";
+      }
     });
   </script>
 </body>
