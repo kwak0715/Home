@@ -3,6 +3,7 @@ const net = require("net");
 const fs = require("fs");
 const path = require("path");
 const analyzeHandler = require("./api/analyze");
+const configHandler = require("./api/config");
 
 // 로컬 Windows 환경에서 Node.js IPv6 자동 선택 지연 방지
 if (typeof net.setDefaultAutoSelectFamily === "function") {
@@ -11,6 +12,7 @@ if (typeof net.setDefaultAutoSelectFamily === "function") {
 
 const PORT = process.env.PORT || 3000;
 const ENV_PATH = path.join(__dirname, ".env");
+const ENV_LOCAL_PATH = path.join(__dirname, ".env.local");
 const INDEX_PATH = path.join(__dirname, "index.html");
 
 function loadEnvFile(filePath) {
@@ -34,6 +36,8 @@ function loadEnvFile(filePath) {
       value = value.slice(1, -1);
     }
 
+    if (value === "[SENSITIVE]") continue;
+
     if (!process.env[key]) {
       process.env[key] = value;
     }
@@ -41,6 +45,7 @@ function loadEnvFile(filePath) {
 }
 
 loadEnvFile(ENV_PATH);
+loadEnvFile(ENV_LOCAL_PATH);
 
 function readJsonBody(req) {
   return new Promise((resolve, reject) => {
@@ -91,6 +96,11 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
       res.end(html);
     });
+    return;
+  }
+
+  if (req.url === "/api/config") {
+    configHandler(req, createVercelRes(res));
     return;
   }
 

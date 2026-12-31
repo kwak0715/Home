@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AI 감정 일기 | 오늘 하루는 어땠나요?</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     * {
       margin: 0;
@@ -30,6 +31,140 @@
       border: 1px solid #e2e8f0;
       border-radius: 24px;
       box-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.08);
+    }
+
+    .view {
+      display: none;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    .diary-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .diary-header .badge {
+      margin-bottom: 0;
+    }
+
+    .logout-btn {
+      padding: 6px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      background: #ffffff;
+      color: #475569;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.18s ease, border-color 0.18s ease;
+    }
+
+    .logout-btn:hover {
+      background: #f8fafc;
+      border-color: #94a3b8;
+    }
+
+    .auth-form {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .input-label {
+      font-size: 14px;
+      font-weight: 600;
+      color: #334155;
+    }
+
+    .auth-input {
+      width: 100%;
+      padding: 14px 16px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 14px;
+      background: #ffffff;
+      color: #1e293b;
+      font-family: inherit;
+      font-size: 15px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .auth-input::placeholder {
+      color: #94a3b8;
+    }
+
+    .auth-input:focus {
+      outline: none;
+      border-color: #4f46e5;
+      box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.12);
+    }
+
+    .auth-message {
+      min-height: 20px;
+      font-size: 13px;
+      font-weight: 500;
+      color: #dc2626;
+    }
+
+    .auth-message.is-success {
+      color: #16a34a;
+    }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 22px 0;
+      color: #94a3b8;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .divider::before,
+    .divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: #e2e8f0;
+    }
+
+    .btn-google {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 14px 20px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 14px;
+      background: #ffffff;
+      color: #1e293b;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+    }
+
+    .btn-google:hover {
+      background: #f8fafc;
+      border-color: #94a3b8;
+    }
+
+    .btn-google:active {
+      transform: scale(0.985);
     }
 
     .badge {
@@ -162,28 +297,213 @@
 </head>
 <body>
   <main class="diary-card">
-    <span class="badge">AI EMOTION DIARY</span>
-    <h1>오늘 하루는 어땠나요?</h1>
+    <section id="loginView" class="view active">
+      <span class="badge">AI EMOTION DIARY</span>
+      <h1>AI 감정일기</h1>
 
-    <textarea
-      id="diaryInput"
-      class="diary-textarea"
-      placeholder="오늘 있었던 일이나 느꼈던 감정을 자유롭게 적어보세요..."
-      aria-label="오늘의 감정 일기 입력"
-    ></textarea>
+      <form id="authForm" class="auth-form" novalidate>
+        <div class="input-group">
+          <label for="emailInput" class="input-label">이메일</label>
+          <input
+            type="email"
+            id="emailInput"
+            class="auth-input"
+            placeholder="example@email.com"
+            autocomplete="email"
+            required
+          >
+        </div>
 
-    <div class="button-group">
-      <button type="button" id="voiceBtn" class="btn btn-voice">음성으로 입력하기</button>
-      <button type="button" id="analyzeBtn" class="btn btn-analyze">분석 요청하기</button>
-    </div>
+        <div class="input-group">
+          <label for="passwordInput" class="input-label">비밀번호</label>
+          <input
+            type="password"
+            id="passwordInput"
+            class="auth-input"
+            placeholder="비밀번호를 입력하세요"
+            autocomplete="current-password"
+            required
+          >
+        </div>
 
-    <section class="ai-section" aria-live="polite">
-      <h2 class="ai-title">AI 답변</h2>
-      <div id="aiResponseBox" class="ai-box">여기에 AI의 답변이 표시됩니다.</div>
+        <p id="authMessage" class="auth-message" aria-live="polite"></p>
+
+        <div class="button-group">
+          <button type="submit" id="loginBtn" class="btn btn-analyze">로그인</button>
+          <button type="button" id="signupBtn" class="btn btn-voice">회원가입</button>
+        </div>
+      </form>
+
+      <div class="divider"><span>또는</span></div>
+
+      <button type="button" id="googleLoginBtn" class="btn-google">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+          <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
+          <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+          <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+        </svg>
+        Google로 로그인
+      </button>
+    </section>
+
+    <section id="diaryView" class="view">
+      <div class="diary-header">
+        <span class="badge">AI EMOTION DIARY</span>
+        <button type="button" id="logoutBtn" class="logout-btn">로그아웃</button>
+      </div>
+      <h1>오늘 하루는 어땠나요?</h1>
+
+      <textarea
+        id="diaryInput"
+        class="diary-textarea"
+        placeholder="오늘 있었던 일이나 느꼈던 감정을 자유롭게 적어보세요..."
+        aria-label="오늘의 감정 일기 입력"
+      ></textarea>
+
+      <div class="button-group">
+        <button type="button" id="voiceBtn" class="btn btn-voice">음성으로 입력하기</button>
+        <button type="button" id="analyzeBtn" class="btn btn-analyze">분석 요청하기</button>
+      </div>
+
+      <section class="ai-section" aria-live="polite">
+        <h2 class="ai-title">AI 답변</h2>
+        <div id="aiResponseBox" class="ai-box">여기에 AI의 답변이 표시됩니다.</div>
+      </section>
     </section>
   </main>
 
   <script>
+    const loginView = document.getElementById("loginView");
+    const diaryView = document.getElementById("diaryView");
+    const authForm = document.getElementById("authForm");
+    const emailInput = document.getElementById("emailInput");
+    const passwordInput = document.getElementById("passwordInput");
+    const authMessage = document.getElementById("authMessage");
+    const loginBtn = document.getElementById("loginBtn");
+    const signupBtn = document.getElementById("signupBtn");
+    const googleLoginBtn = document.getElementById("googleLoginBtn");
+    const logoutBtn = document.getElementById("logoutBtn");
+
+    let supabaseClient = null;
+    let supabaseInitPromise = null;
+
+    async function getSupabaseClient() {
+      if (supabaseClient) return supabaseClient;
+      if (!supabaseInitPromise) {
+        supabaseInitPromise = (async () => {
+          const response = await fetch("/api/config");
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok || !data.supabaseUrl || !data.supabaseAnonKey) {
+            throw new Error(data.error || "Supabase 설정을 불러올 수 없습니다.");
+          }
+          supabaseClient = window.supabase.createClient(data.supabaseUrl, data.supabaseAnonKey);
+          return supabaseClient;
+        })();
+      }
+      return supabaseInitPromise;
+    }
+
+    function setAuthMessage(text, isSuccess = false) {
+      authMessage.textContent = text;
+      authMessage.classList.toggle("is-success", isSuccess);
+    }
+
+    function showDiaryView(userEmail) {
+      sessionStorage.setItem("aiDiaryUser", userEmail);
+      loginView.classList.remove("active");
+      diaryView.classList.add("active");
+      setAuthMessage("");
+    }
+
+    function showLoginView() {
+      sessionStorage.removeItem("aiDiaryUser");
+      diaryView.classList.remove("active");
+      loginView.classList.add("active");
+      passwordInput.value = "";
+      setAuthMessage("");
+    }
+
+    function getStoredUsers() {
+      try {
+        return JSON.parse(localStorage.getItem("aiDiaryUsers") || "{}");
+      } catch {
+        return {};
+      }
+    }
+
+    function validateCredentials() {
+      const email = emailInput.value.trim();
+      const password = passwordInput.value;
+
+      if (!email || !email.includes("@")) {
+        setAuthMessage("올바른 이메일 주소를 입력해 주세요.");
+        emailInput.focus();
+        return null;
+      }
+
+      if (!password || password.length < 6) {
+        setAuthMessage("비밀번호는 6자 이상 입력해 주세요.");
+        passwordInput.focus();
+        return null;
+      }
+
+      return { email, password };
+    }
+
+    authForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const creds = validateCredentials();
+      if (!creds) return;
+
+      const users = getStoredUsers();
+      if (users[creds.email] && users[creds.email] !== creds.password) {
+        setAuthMessage("이메일 또는 비밀번호가 올바르지 않습니다.");
+        return;
+      }
+
+      showDiaryView(creds.email);
+    });
+
+    signupBtn.addEventListener("click", async () => {
+      const creds = validateCredentials();
+      if (!creds) return;
+
+      signupBtn.disabled = true;
+      signupBtn.textContent = "가입 처리 중...";
+      setAuthMessage("");
+
+      try {
+        const client = await getSupabaseClient();
+        const { error } = await client.auth.signUp({
+          email: creds.email,
+          password: creds.password
+        });
+
+        if (error) {
+          throw error;
+        }
+
+        setAuthMessage("가입 확인 이메일을 확인해 주세요!", true);
+      } catch (error) {
+        setAuthMessage(error.message || "회원가입 중 오류가 발생했습니다.");
+      } finally {
+        signupBtn.disabled = false;
+        signupBtn.textContent = "회원가입";
+      }
+    });
+
+    googleLoginBtn.addEventListener("click", () => {
+      showDiaryView("google-user");
+    });
+
+    logoutBtn.addEventListener("click", () => {
+      showLoginView();
+    });
+
+    if (sessionStorage.getItem("aiDiaryUser")) {
+      showDiaryView(sessionStorage.getItem("aiDiaryUser"));
+    }
     const diaryInput = document.getElementById("diaryInput");
     const voiceBtn = document.getElementById("voiceBtn");
     const analyzeBtn = document.getElementById("analyzeBtn");
